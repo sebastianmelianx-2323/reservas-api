@@ -1,0 +1,32 @@
+# Levanta la API + PostgreSQL con un solo comando:  docker compose up --build
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: reservas
+      POSTGRES_USER: reservas
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-reservas-local}
+    volumes:
+      - datos_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reservas -d reservas"]
+      interval: 3s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "${API_PORT:-8000}:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg2://reservas:${POSTGRES_PASSWORD:-reservas-local}@db:5432/reservas
+      SECRET_KEY: ${SECRET_KEY:-solo-para-desarrollo-local}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@rutasur.test}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin-demo-2026}
+      CUPOS_POR_DIA: ${CUPOS_POR_DIA:-4}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5500,http://127.0.0.1:5500}
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  datos_pg:

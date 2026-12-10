@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel de reservas · Ruta Sur Bike Lab</title>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <header class="barra">
+    <strong>🔧 Ruta Sur · Panel de reservas</strong>
+    <button id="btn-salir" class="btn-sec" hidden>Cerrar sesión</button>
+  </header>
+
+  <!-- Inicio de sesión -->
+  <main id="vista-login" class="login">
+    <form id="form-login" class="tarjeta">
+      <h1>Iniciar sesión</h1>
+      <label>Correo <input id="email" type="email" autocomplete="username" required></label>
+      <label>Contraseña <input id="password" type="password" autocomplete="current-password" required></label>
+      <p id="error-login" class="error" role="alert"></p>
+      <button type="submit">Entrar</button>
+      <p class="nota">Credenciales de demostración en el README del proyecto.</p>
+    </form>
+  </main>
+
+  <!-- Panel -->
+  <main id="vista-panel" class="panel" hidden>
+    <section class="kpis" aria-label="Resumen">
+      <div class="kpi"><span>Total</span><strong id="k-total">–</strong></div>
+      <div class="kpi"><span>Pendientes</span><strong id="k-pendientes">–</strong></div>
+      <div class="kpi"><span>Próximos 7 días</span><strong id="k-proximas">–</strong></div>
+      <div class="kpi"><span>Ingresos confirmados</span><strong id="k-ingresos">–</strong></div>
+    </section>
+
+    <section class="tarjeta">
+      <form id="filtros" class="filtros">
+        <input id="f-buscar" type="search" placeholder="Buscar nombre, correo o código">
+        <select id="f-estado">
+          <option value="">Todos los estados</option>
+          <option value="pendiente">Pendiente</option>
+          <option value="confirmada">Confirmada</option>
+          <option value="completada">Completada</option>
+          <option value="cancelada">Cancelada</option>
+        </select>
+        <label>Desde <input id="f-desde" type="date"></label>
+        <label>Hasta <input id="f-hasta" type="date"></label>
+        <button type="submit">Filtrar</button>
+      </form>
+
+      <p id="info-tabla" class="nota"></p>
+      <div class="tabla-scroll">
+        <table>
+          <thead>
+            <tr><th>Código</th><th>Fecha</th><th>Cliente</th><th>Plan</th><th>Detalle</th><th>Estado</th><th>Acciones</th></tr>
+          </thead>
+          <tbody id="tabla"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="admin.js"></script>
+</body>
+</html>
