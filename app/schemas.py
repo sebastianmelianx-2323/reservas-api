@@ -91,6 +91,20 @@ class Estadisticas(BaseModel):
     proximas_7_dias: int
 
 
+class DiaCalendario(BaseModel):
+    fecha: date
+    abierto: bool
+    reservas: int
+    pendientes: int
+    cupos: int
+
+
+class SemanaIngresos(BaseModel):
+    inicio: date
+    ingresos: int
+    reservas: int
+
+
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"

@@ -15,8 +15,13 @@ Backend del taller ficticio de bicicletas MTB de mi proyecto [taller-mtb](https:
 - **Máquina de estados** de la reserva: `pendiente → confirmada → completada`, y en cualquiera de los dos primeros pasos → `cancelada`. Cancelar libera el cupo
 - **Seguimiento público** con código + correo (el código solo no basta, así nadie puede ver reservas ajenas)
 - **Autenticación JWT** para el panel; contraseñas con hash **PBKDF2-SHA256** (600.000 iteraciones, sal aleatoria)
-- **Panel de administración** en `/admin`: indicadores, filtros, búsqueda y cambio de estado. Los datos de clientes se insertan con `textContent` para evitar XSS
-- **19 pruebas** con pytest, ejecutadas en GitHub Actions contra **SQLite y PostgreSQL**
+- **Panel de administración** en `/admin` (JavaScript sin frameworks, responsive y con modo oscuro):
+  - **Hoy**: agenda del día en tarjetas, indicadores y avisos de reservas sin confirmar
+  - **Calendario**: ocupación de cada día del mes con colores; al hacer clic se ven sus reservas
+  - **Reservas**: tabla con búsqueda, filtros, paginación y ficha de detalle
+  - **Estadísticas**: ingresos y reservas por semana, reservas por plan y por estado (Chart.js)
+  - Los datos de clientes se insertan con `textContent` (nunca `innerHTML`) para evitar XSS
+- **22 pruebas** con pytest, ejecutadas en GitHub Actions contra **SQLite y PostgreSQL**
 - **Docker Compose**: API + PostgreSQL con un solo comando
 
 ## Arquitectura
@@ -49,6 +54,8 @@ tests/              → pruebas de API, reglas y seguridad
 | GET | `/api/admin/reservas` | JWT | Lista con filtros, búsqueda y paginación |
 | PATCH | `/api/admin/reservas/{id}` | JWT | Cambia el estado |
 | GET | `/api/admin/estadisticas` | JWT | Totales, ingresos y próximas reservas |
+| GET | `/api/admin/calendario?anio=&mes=` | JWT | Ocupación de cada día del mes |
+| GET | `/api/admin/ingresos-semanales?atras=&adelante=` | JWT | Ingresos y reservas por semana |
 | GET | `/health` | Público | Estado del servicio y la base de datos |
 
 Ejemplo:

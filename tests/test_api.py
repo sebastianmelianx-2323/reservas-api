@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import date, timedelta
 
 from app import servicios
 from app.security import hashear_password, verificar_password
@@ -160,3 +160,40 @@ def test_estadisticas(client, token):
     assert s["por_estado"]["pendiente"] == 1 and s["por_estado"]["confirmada"] == 1
     assert s["por_plan"] == {"Básica": 1, "Completa": 0, "Pro Enduro": 1}
     assert s["ingresos_confirmados"] == 79990
+
+
+def test_calendario_del_mes(client, token):
+    fecha = dia_habil(3)
+    client.post("/api/reservas", json=reserva(fecha=fecha.isoformat(), correo="a@x.cl"))
+    client.post("/api/reservas", json=reserva(fecha=fecha.isoformat(), correo="b@x.cl"))
+    r = client.get(
+        "/api/admin/calendario", params={"anio": fecha.year, "mes": fecha.month}, headers=token
+    )
+    assert r.status_code == 200
+    dias = {d["fecha"]: d for d in r.json()}
+    assert len(dias) in (28, 29, 30, 31)
+    assert dias[fecha.isoformat()] == {
+        "fecha": fecha.isoformat(), "abierto": True, "reservas": 2, "pendientes": 2, "cupos": 2,
+    }
+    domingos = [d for f, d in dias.items() if date.fromisoformat(f).weekday() == 6]
+    assert domingos and all(not d["abierto"] for d in domingos)
+
+
+def test_calendario_requiere_token_y_mes_valido(client, token):
+    assert client.get("/api/admin/calendario", params={"anio": 2026, "mes": 1}).status_code == 401
+    assert client.get("/api/admin/calendario", params={"anio": 2026, "mes": 13}, headers=token).status_code == 422
+
+
+def test_ingresos_semanales(client, token):
+    fecha = dia_habil(3)
+    client.post("/api/reservas", json=reserva(fecha=fecha.isoformat(), correo="a@x.cl", plan="basica"))
+    client.post("/api/reservas", json=reserva(fecha=fecha.isoformat(), correo="b@x.cl", plan="pro-enduro"))
+    rid = client.get("/api/admin/reservas", params={"buscar": "b@x"}, headers=token).json()["items"][0]["id"]
+    client.patch(f"/api/admin/reservas/{rid}", json={"estado": "confirmada"}, headers=token)
+
+    semanas = client.get("/api/admin/ingresos-semanales", params={"atras": 1, "adelante": 2}, headers=token).json()
+    assert len(semanas) == 4
+    lunes = (fecha - timedelta(days=fecha.weekday())).isoformat()
+    semana = next(s for s in semanas if s["inicio"] == lunes)
+    assert semana == {"inicio": lunes, "ingresos": 79990, "reservas": 2}
+    assert sum(s["ingresos"] for s in semanas) == 79990

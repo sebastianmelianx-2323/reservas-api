@@ -8,6 +8,7 @@ Uso:  .venv/bin/python -m scripts.datos_demo          (agrega datos)
 """
 import random
 import sys
+import unicodedata
 from datetime import timedelta
 
 from sqlalchemy import delete, select
@@ -27,6 +28,12 @@ DETALLES = [
     "Rueda trasera descentrada", "Mantención antes de competencia", "Cadena muy gastada",
     "Ruido en el pedalier", None, None, None,
 ]
+
+
+def correo_de(nombre: str) -> str:
+    """'Matías González' -> 'matias.gonzalez@example.com' (sin tildes ni ñ)."""
+    sin_tildes = unicodedata.normalize("NFKD", nombre).encode("ascii", "ignore").decode()
+    return sin_tildes.lower().replace(" ", ".") + "@example.com"
 
 
 def generar(limpiar: bool = False, semilla: int = 7) -> int:
@@ -67,8 +74,7 @@ def generar(limpiar: bool = False, semilla: int = 7) -> int:
                     Reserva(
                         codigo=generar_codigo(db),
                         nombre=nombre,
-                        correo=nombre.lower().replace(" ", ".").replace("í", "i").replace("ñ", "n")
-                        + "@example.com",
+                        correo=correo_de(nombre),
                         plan=random.choices(planes, [45, 35, 20])[0],
                         fecha=dia,
                         detalle=random.choice(DETALLES),

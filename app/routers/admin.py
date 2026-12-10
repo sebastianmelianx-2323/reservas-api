@@ -1,6 +1,7 @@
 """Endpoints protegidos con JWT para el panel de administración."""
+import calendar
 from datetime import date, timedelta
-from typing import Optional
+from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.security import OAuth2PasswordRequestForm
@@ -11,7 +12,15 @@ from .. import servicios
 from ..config import config
 from ..database import get_db
 from ..models import TRANSICIONES, EstadoReserva, Plan, Reserva, Usuario
-from ..schemas import CambioEstado, Estadisticas, ListaReservas, ReservaSalida, Token
+from ..schemas import (
+    CambioEstado,
+    DiaCalendario,
+    Estadisticas,
+    ListaReservas,
+    ReservaSalida,
+    SemanaIngresos,
+    Token,
+)
 from ..security import crear_token, usuario_admin, verificar_password
 
 router = APIRouter(prefix="/api", tags=["Administración"])
@@ -124,3 +133,77 @@ def estadisticas(db: Session = Depends(get_db), _: Usuario = Depends(usuario_adm
         ingresos_confirmados=ingresos,
         proximas_7_dias=proximas,
     )
+
+
+@router.get(
+    "/admin/calendario",
+    response_model=List[DiaCalendario],
+    summary="Ocupación de cada día de un mes",
+)
+def calendario_mes(
+    anio: int = Query(..., ge=2000, le=2100),
+    mes: int = Query(..., ge=1, le=12),
+    db: Session = Depends(get_db),
+    _: Usuario = Depends(usuario_admin),
+):
+    primero = date(anio, mes, 1)
+    ultimo = date(anio, mes, calendar.monthrange(anio, mes)[1])
+
+    conteos = {}
+    for fecha, estado, n in db.execute(
+        select(Reserva.fecha, Reserva.estado, func.count(Reserva.id))
+        .where(Reserva.fecha.between(primero, ultimo), Reserva.estado != EstadoReserva.cancelada)
+        .group_by(Reserva.fecha, Reserva.estado)
+    ):
+        dia = conteos.setdefault(fecha, {"reservas": 0, "pendientes": 0})
+        dia["reservas"] += n
+        if estado == EstadoReserva.pendiente:
+            dia["pendientes"] += n
+
+    resultado = []
+    for i in range((ultimo - primero).days + 1):
+        dia = primero + timedelta(days=i)
+        datos = conteos.get(dia, {"reservas": 0, "pendientes": 0})
+        resultado.append(
+            DiaCalendario(
+                fecha=dia,
+                abierto=servicios.taller_abierto(dia),
+                cupos=config.CUPOS_POR_DIA,
+                **datos,
+            )
+        )
+    return resultado
+
+
+@router.get(
+    "/admin/ingresos-semanales",
+    response_model=List[SemanaIngresos],
+    summary="Ingresos (confirmadas + completadas) y reservas por semana",
+)
+def ingresos_semanales(
+    atras: int = Query(5, ge=0, le=52, description="Semanas anteriores a la actual"),
+    adelante: int = Query(3, ge=0, le=12, description="Semanas posteriores a la actual"),
+    db: Session = Depends(get_db),
+    _: Usuario = Depends(usuario_admin),
+):
+    hoy = servicios.hoy()
+    lunes_actual = hoy - timedelta(days=hoy.weekday())
+    inicio = lunes_actual - timedelta(weeks=atras)
+    fin = lunes_actual + timedelta(weeks=adelante + 1) - timedelta(days=1)
+
+    semanas = {
+        inicio + timedelta(weeks=i): {"ingresos": 0, "reservas": 0}
+        for i in range(atras + adelante + 1)
+    }
+    filas = db.execute(
+        select(Reserva.fecha, Reserva.estado, Plan.precio)
+        .join(Plan)
+        .where(Reserva.fecha.between(inicio, fin), Reserva.estado != EstadoReserva.cancelada)
+    )
+    for fecha, estado, precio in filas:
+        semana = semanas[fecha - timedelta(days=fecha.weekday())]
+        semana["reservas"] += 1
+        if estado in (EstadoReserva.confirmada, EstadoReserva.completada):
+            semana["ingresos"] += precio
+
+    return [SemanaIngresos(inicio=k, **v) for k, v in semanas.items()]

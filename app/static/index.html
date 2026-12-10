@@ -4,62 +4,186 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Panel de reservas · Ruta Sur Bike Lab</title>
-  <link rel="stylesheet" href="admin.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css?v=4">
+  <script>
+    // Aplica el tema antes de pintar la página para evitar un parpadeo
+    document.documentElement.dataset.tema =
+      localStorage.getItem("tema") ||
+      (matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro");
+  </script>
 </head>
 <body>
-  <header class="barra">
-    <strong>🔧 Ruta Sur · Panel de reservas</strong>
-    <button id="btn-salir" class="btn-sec" hidden>Cerrar sesión</button>
-  </header>
-
-  <!-- Inicio de sesión -->
+  <!-- ============ Inicio de sesión ============ -->
   <main id="vista-login" class="login">
-    <form id="form-login" class="tarjeta">
-      <h1>Iniciar sesión</h1>
+    <form id="form-login" class="login-tarjeta">
+      <div class="marca marca-grande"><span class="marca-icono">🔧</span> Ruta Sur <small>Bike Lab</small></div>
+      <h1>Panel del taller</h1>
+      <p class="suave">Ingresa para gestionar las reservas.</p>
       <label>Correo <input id="email" type="email" autocomplete="username" required></label>
       <label>Contraseña <input id="password" type="password" autocomplete="current-password" required></label>
       <p id="error-login" class="error" role="alert"></p>
-      <button type="submit">Entrar</button>
+      <button type="submit" class="btn btn-primario">Entrar</button>
       <p class="nota">Credenciales de demostración en el README del proyecto.</p>
     </form>
   </main>
 
-  <!-- Panel -->
-  <main id="vista-panel" class="panel" hidden>
-    <section class="kpis" aria-label="Resumen">
-      <div class="kpi"><span>Total</span><strong id="k-total">–</strong></div>
-      <div class="kpi"><span>Pendientes</span><strong id="k-pendientes">–</strong></div>
-      <div class="kpi"><span>Próximos 7 días</span><strong id="k-proximas">–</strong></div>
-      <div class="kpi"><span>Ingresos confirmados</span><strong id="k-ingresos">–</strong></div>
-    </section>
-
-    <section class="tarjeta">
-      <form id="filtros" class="filtros">
-        <input id="f-buscar" type="search" placeholder="Buscar nombre, correo o código">
-        <select id="f-estado">
-          <option value="">Todos los estados</option>
-          <option value="pendiente">Pendiente</option>
-          <option value="confirmada">Confirmada</option>
-          <option value="completada">Completada</option>
-          <option value="cancelada">Cancelada</option>
-        </select>
-        <label>Desde <input id="f-desde" type="date"></label>
-        <label>Hasta <input id="f-hasta" type="date"></label>
-        <button type="submit">Filtrar</button>
-      </form>
-
-      <p id="info-tabla" class="nota"></p>
-      <div class="tabla-scroll">
-        <table>
-          <thead>
-            <tr><th>Código</th><th>Fecha</th><th>Cliente</th><th>Plan</th><th>Detalle</th><th>Estado</th><th>Acciones</th></tr>
-          </thead>
-          <tbody id="tabla"></tbody>
-        </table>
+  <!-- ============ Aplicación ============ -->
+  <div id="vista-app" class="app" hidden>
+    <aside class="lateral">
+      <div class="marca"><span class="marca-icono">🔧</span> Ruta Sur <small>Bike Lab</small></div>
+      <nav class="nav" aria-label="Secciones">
+        <a href="#hoy" data-seccion="hoy"><span aria-hidden="true">☀️</span> Hoy</a>
+        <a href="#calendario" data-seccion="calendario"><span aria-hidden="true">📅</span> Calendario</a>
+        <a href="#reservas" data-seccion="reservas"><span aria-hidden="true">📋</span> Reservas</a>
+        <a href="#estadisticas" data-seccion="estadisticas"><span aria-hidden="true">📊</span> Estadísticas</a>
+      </nav>
+      <div class="lateral-pie">
+        <button id="btn-tema" class="btn btn-fantasma" type="button"><span class="ico">🌙</span> <span class="txt">Modo oscuro</span></button>
+        <button id="btn-salir" class="btn btn-fantasma" type="button" aria-label="Cerrar sesión"><span class="ico">↩</span> <span class="txt">Cerrar sesión</span></button>
       </div>
-    </section>
-  </main>
+    </aside>
 
-  <script src="admin.js"></script>
+    <main class="contenido">
+      <!-- ---------- Hoy ---------- -->
+      <section id="seccion-hoy" class="seccion" data-seccion="hoy">
+        <header class="encabezado">
+          <div>
+            <p class="suave" id="hoy-fecha"></p>
+            <h1>Buen día 👋</h1>
+          </div>
+          <button class="btn btn-secundario" type="button" data-recargar>↻ Actualizar</button>
+        </header>
+
+        <div class="kpis">
+          <div class="kpi"><span>Bicicletas hoy</span><strong id="k-hoy">–</strong></div>
+          <div class="kpi"><span>Pendientes por confirmar</span><strong id="k-pendientes">–</strong></div>
+          <div class="kpi"><span>Próximos 7 días</span><strong id="k-proximas">–</strong></div>
+          <div class="kpi"><span>Ingresos confirmados</span><strong id="k-ingresos">–</strong></div>
+        </div>
+
+        <div id="avisos" class="avisos"></div>
+
+        <h2 class="subtitulo">Agenda de hoy</h2>
+        <div id="lista-hoy" class="tarjetas-dia"></div>
+
+        <h2 class="subtitulo">Mañana</h2>
+        <div id="lista-manana" class="tarjetas-dia compactas"></div>
+      </section>
+
+      <!-- ---------- Calendario ---------- -->
+      <section id="seccion-calendario" class="seccion" data-seccion="calendario" hidden>
+        <header class="encabezado">
+          <div>
+            <p class="suave">Ocupación del taller</p>
+            <h1 id="cal-titulo">Calendario</h1>
+          </div>
+          <div class="grupo-botones">
+            <button class="btn btn-secundario" type="button" id="cal-anterior" aria-label="Mes anterior">‹</button>
+            <button class="btn btn-secundario" type="button" id="cal-hoy">Hoy</button>
+            <button class="btn btn-secundario" type="button" id="cal-siguiente" aria-label="Mes siguiente">›</button>
+          </div>
+        </header>
+        <div class="panel-tarjeta">
+          <div class="cal-leyenda">
+            <span><i class="punto libre"></i> Disponible</span>
+            <span><i class="punto medio"></i> Casi lleno</span>
+            <span><i class="punto lleno"></i> Completo</span>
+            <span><i class="punto cerrado"></i> Cerrado</span>
+            <span><i class="punto pendiente"></i> Con pendientes</span>
+          </div>
+          <div class="cal-semana" aria-hidden="true">
+            <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
+          </div>
+          <div id="cal-grilla" class="cal-grilla"></div>
+          <p class="nota">Haz clic en un día para ver sus reservas.</p>
+        </div>
+      </section>
+
+      <!-- ---------- Reservas ---------- -->
+      <section id="seccion-reservas" class="seccion" data-seccion="reservas" hidden>
+        <header class="encabezado">
+          <div>
+            <p class="suave">Gestión</p>
+            <h1>Reservas</h1>
+          </div>
+        </header>
+        <div class="panel-tarjeta">
+          <form id="filtros" class="filtros">
+            <input id="f-buscar" type="search" placeholder="Buscar nombre, correo o código" aria-label="Buscar">
+            <select id="f-estado" aria-label="Estado">
+              <option value="">Todos los estados</option>
+              <option value="pendiente">Pendiente</option>
+              <option value="confirmada">Confirmada</option>
+              <option value="completada">Completada</option>
+              <option value="cancelada">Cancelada</option>
+            </select>
+            <label>Desde <input id="f-desde" type="date"></label>
+            <label>Hasta <input id="f-hasta" type="date"></label>
+            <button type="submit" class="btn btn-primario">Filtrar</button>
+            <button type="button" id="f-limpiar" class="btn btn-secundario">Limpiar</button>
+          </form>
+
+          <p id="info-tabla" class="nota"></p>
+          <div class="tabla-scroll">
+            <table>
+              <thead>
+                <tr><th>Código</th><th>Fecha</th><th>Cliente</th><th>Plan</th><th>Estado</th><th>Acciones</th></tr>
+              </thead>
+              <tbody id="tabla"></tbody>
+            </table>
+          </div>
+          <div class="paginacion">
+            <button id="pag-anterior" class="btn btn-secundario" type="button">‹ Anterior</button>
+            <span id="pag-info"></span>
+            <button id="pag-siguiente" class="btn btn-secundario" type="button">Siguiente ›</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- Estadísticas ---------- -->
+      <section id="seccion-estadisticas" class="seccion" data-seccion="estadisticas" hidden>
+        <header class="encabezado">
+          <div>
+            <p class="suave">Rendimiento del taller</p>
+            <h1>Estadísticas</h1>
+          </div>
+        </header>
+        <div class="graficos">
+          <div class="panel-tarjeta grafico-ancho">
+            <h2>Ingresos y reservas por semana</h2>
+            <canvas id="g-semanas" height="110"></canvas>
+          </div>
+          <div class="panel-tarjeta">
+            <h2>Reservas por plan</h2>
+            <canvas id="g-planes"></canvas>
+          </div>
+          <div class="panel-tarjeta">
+            <h2>Reservas por estado</h2>
+            <div id="barras-estado" class="barras-estado"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Ficha de detalle -->
+  <dialog id="ficha" class="ficha" aria-labelledby="ficha-titulo">
+    <form method="dialog">
+      <header>
+        <h2 id="ficha-titulo"></h2>
+        <button class="btn btn-fantasma" value="cerrar" aria-label="Cerrar">✕</button>
+      </header>
+      <dl id="ficha-datos"></dl>
+      <div id="ficha-acciones" class="acciones"></div>
+    </form>
+  </dialog>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="admin.js?v=2"></script>
 </body>
 </html>
