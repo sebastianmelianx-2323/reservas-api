@@ -197,3 +197,11 @@ def test_ingresos_semanales(client, token):
     semana = next(s for s in semanas if s["inicio"] == lunes)
     assert semana == {"inicio": lunes, "ingresos": 79990, "reservas": 2}
     assert sum(s["ingresos"] for s in semanas) == 79990
+
+
+def test_datos_demo_incluyen_hoy_y_futuro(client):
+    from app.demo import generar, hay_reservas_futuras
+
+    assert not hay_reservas_futuras()
+    assert generar(limpiar=True) > 30
+    assert hay_reservas_futuras()

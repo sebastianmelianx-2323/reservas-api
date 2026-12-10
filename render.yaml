@@ -1,0 +1,34 @@
+# Blueprint de Render: crea la API (Docker) y la base PostgreSQL con un solo clic.
+# Render → New → Blueprint → elegir este repositorio.
+services:
+  - type: web
+    name: reservas-api
+    runtime: docker
+    plan: free
+    region: oregon
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: reservas-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true # Render genera una clave aleatoria
+      - key: ADMIN_EMAIL
+        value: admin@rutasur.test
+      - key: ADMIN_PASSWORD
+        sync: false # Render la pide al crear el servicio (no queda en el repositorio)
+      - key: CORS_ORIGINS
+        value: https://sebastianmelianx-2323.github.io
+      - key: DATOS_DEMO
+        value: "1"
+      - key: CUPOS_POR_DIA
+        value: "4"
+
+databases:
+  - name: reservas-db
+    plan: free
+    region: oregon
+    databaseName: reservas
+    user: reservas

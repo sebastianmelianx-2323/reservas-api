@@ -7,9 +7,16 @@ def _lista(valor: str) -> List[str]:
     return [v.strip() for v in valor.split(",") if v.strip()]
 
 
+def _url_bd(url: str) -> str:
+    # Algunos proveedores entregan "postgres://", que SQLAlchemy ya no acepta
+    if url.startswith("postgres://"):
+        return "postgresql://" + url[len("postgres://"):]
+    return url
+
+
 class Config:
     # SQLite para desarrollo; en Docker se usa PostgreSQL (ver docker-compose.yml)
-    DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./reservas.db")
+    DATABASE_URL: str = _url_bd(os.getenv("DATABASE_URL", "sqlite:///./reservas.db"))
 
     # Clave para firmar los JWT. En producción DEBE venir del entorno.
     SECRET_KEY: str = os.getenv("SECRET_KEY", "cambia-esta-clave-solo-para-desarrollo")
@@ -22,6 +29,10 @@ class Config:
     # Reglas del negocio
     CUPOS_POR_DIA: int = int(os.getenv("CUPOS_POR_DIA", "4"))
     DIAS_MAXIMOS: int = int(os.getenv("DIAS_MAXIMOS", "60"))
+
+    # Si es "1", al iniciar se cargan reservas de ejemplo cuando no hay reservas futuras
+    # (útil para la demo pública; en un taller real se deja en "0")
+    DATOS_DEMO: bool = os.getenv("DATOS_DEMO", "0") == "1"
 
     # Orígenes que pueden llamar a la API desde el navegador
     CORS_ORIGINS: List[str] = _lista(

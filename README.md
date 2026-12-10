@@ -98,6 +98,16 @@ Luego abre:
 
 Para probar la landing conectada, sirve [taller-mtb](https://github.com/sebastianmelianx-2323/taller-mtb) en el puerto 5500 y ábrela con `?api=http://localhost:8000`.
 
+## Despliegue en Render
+
+El archivo [`render.yaml`](render.yaml) define la API (Docker) y la base PostgreSQL:
+
+1. En [Render](https://render.com): **New → Blueprint** y elegir este repositorio.
+2. Escribir la contraseña del administrador cuando la pida (`ADMIN_PASSWORD`).
+3. **Apply**. Render crea la base, construye la imagen y publica la API.
+
+Con `DATOS_DEMO=1`, al iniciar se cargan reservas de ejemplo si no quedan reservas futuras. En el plan gratuito el servidor se duerme tras 15 minutos sin uso; la primera visita tarda cerca de un minuto en despertarlo.
+
 ## Pruebas
 
 ```bash

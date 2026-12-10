@@ -12,7 +12,7 @@ from .config import config
 from .database import Base, SessionLocal, engine
 from .models import Plan, Usuario
 from .routers import admin, publico
-from .security import hashear_password
+from .security import hashear_password, verificar_password
 from .servicios import ErrorNegocio
 
 PLANES_INICIALES = [
@@ -30,7 +30,8 @@ def preparar_base_de_datos() -> None:
             db.add_all(
                 Plan(codigo=c, nombre=n, precio=p, descripcion=d) for c, n, p, d in PLANES_INICIALES
             )
-        if db.scalar(select(Usuario).where(Usuario.email == config.ADMIN_EMAIL)) is None:
+        admin = db.scalar(select(Usuario).where(Usuario.email == config.ADMIN_EMAIL))
+        if admin is None:
             db.add(
                 Usuario(
                     email=config.ADMIN_EMAIL,
@@ -38,12 +39,21 @@ def preparar_base_de_datos() -> None:
                     es_admin=True,
                 )
             )
+        elif not verificar_password(config.ADMIN_PASSWORD, admin.hash_password):
+            # Permite cambiar la clave del administrador desde la variable de entorno
+            admin.hash_password = hashear_password(config.ADMIN_PASSWORD)
         db.commit()
 
 
 @asynccontextmanager
 async def ciclo_de_vida(_: FastAPI):
     preparar_base_de_datos()
+    if config.DATOS_DEMO:
+        from .demo import generar, hay_reservas_futuras
+
+        # En la demo, los datos se renuevan cuando ya no quedan reservas desde hoy en adelante
+        if not hay_reservas_futuras():
+            generar(limpiar=True)
     yield
 
 
