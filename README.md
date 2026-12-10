@@ -2,6 +2,11 @@
 
 Backend del taller ficticio de bicicletas MTB de mi proyecto [taller-mtb](https://github.com/sebastianmelianx-2323/taller-mtb). Gestiona planes, disponibilidad y reservas, e incluye un panel de administración protegido con JWT.
 
+**🔗 En vivo** (plan gratuito: la primera visita puede tardar ~1 minuto en despertar el servidor)
+- Documentación interactiva de la API: https://reservas-api-htr9.onrender.com/docs
+- Landing conectada (haz una reserva real): https://sebastianmelianx-2323.github.io/taller-mtb/#reservar
+- Panel de administración: https://reservas-api-htr9.onrender.com/admin/
+
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
