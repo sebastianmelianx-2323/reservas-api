@@ -79,6 +79,12 @@ python3 -m venv .venv
 .venv/bin/uvicorn app.main:app --reload
 ```
 
+Para llenar el panel con ~60 reservas de ejemplo (pasadas, de hoy y futuras):
+
+```bash
+.venv/bin/python -m scripts.datos_demo --limpiar
+```
+
 Luego abre:
 - Documentación: http://localhost:8000/docs
 - Panel: http://localhost:8000/admin — credenciales de **demostración**: `admin@rutasur.test` / `admin-demo-2026` (cámbialas con `ADMIN_EMAIL` y `ADMIN_PASSWORD`, ver `.env.example`)
